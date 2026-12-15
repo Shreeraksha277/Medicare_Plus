@@ -44,17 +44,7 @@ The application enables patients to register, explore available healthcare servi
 
 ---
 
-## 🌐 Live Demo
 
-[MediCare Plus Live Demo](https://medicare-plus-f44o.onrender.com)
-
----
-
-## 📂 GitHub Repository
-
-[MediCare Plus GitHub Repository](https://github.com/Shreeraksha277/Medicare-plus.git)
-
----
 
 ## 🚀 Future Scope
 
