@@ -1,64 +1,92 @@
-import { pgTable, text, serial, integer, real, timestamp, boolean } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
+
 import { z } from "zod";
 
-export const patients = pgTable("patients", {
-  id: serial("id").primaryKey(),
-  patientId: text("patient_id").notNull().unique(),
-  fullName: text("full_name").notNull(),
-  gender: text("gender").notNull(),
-  dateOfBirth: text("date_of_birth").notNull(),
-  bloodGroup: text("blood_group").notNull(),
-  email: text("email").notNull().unique(),
-  phoneNumber: text("phone_number").notNull(),
-  address: text("address").notNull(),
-  city: text("city").notNull(),
-  state: text("state").notNull(),
-  height: integer("height").notNull(),
-  weight: real("weight").notNull(),
-  existingDiseases: text("existing_diseases"),
-  allergies: text("allergies"),
-  password: text("password").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+// PATIENT REGISTRATION
 
-export const appointments = pgTable("appointments", {
-  id: serial("id").primaryKey(),
-  confirmationNumber: text("confirmation_number").notNull().unique(),
-  patientId: text("patient_id").notNull(),
-  doctorId: text("doctor_id").notNull(),
-  doctorName: text("doctor_name").notNull(),
-  specialty: text("specialty").notNull(),
-  hospital: text("hospital").notNull(),
-  appointmentDate: text("appointment_date").notNull(),
-  appointmentTime: text("appointment_time").notNull(),
-  consultationFee: integer("consultation_fee").notNull(),
-  problemDescription: text("problem_description"),
-  status: text("status").notNull().default("upcoming"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
-export const insertPatientSchema = createInsertSchema(patients).omit({
-  id: true,
-  patientId: true,
-  createdAt: true,
-});
-
-export const insertAppointmentSchema = createInsertSchema(appointments).omit({
-  id: true,
-  confirmationNumber: true,
-  createdAt: true,
+export const insertPatientSchema = z.object({
+  fullName: z.string().min(1, "Full name is required"),
+  gender: z.string().min(1),
+  dateOfBirth: z.string().min(1),
+  bloodGroup: z.string().min(1),
+  email: z.string().email("Enter a valid email"),
+  phoneNumber: z.string().min(1),
+  address: z.string().min(1),
+  city: z.string().min(1),
+  state: z.string().min(1),
+  height: z.coerce.number().positive(),
+  weight: z.coerce.number().positive(),
+  existingDiseases: z.string().nullable().optional(),
+  allergies: z.string().nullable().optional(),
+  password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 export type InsertPatient = z.infer<typeof insertPatientSchema>;
-export type Patient = typeof patients.$inferSelect;
+
+export interface Patient extends InsertPatient {
+  id: string;
+  patientId: string;
+  existingDiseases: string | null;
+  allergies: string | null;
+  createdAt: Date;
+}
+
+// APPOINTMENT
+
+export const insertAppointmentSchema = z.object({
+  patientId: z.string().min(1),
+  doctorId: z.string().min(1),
+  doctorName: z.string().min(1),
+  specialty: z.string().min(1),
+  hospital: z.string().min(1),
+  appointmentDate: z.string().min(1),
+  appointmentTime: z.string().min(1),
+  consultationFee: z.coerce.number().nonnegative(),
+  problemDescription: z.string().nullable().optional(),
+  status: z.string().optional(),
+});
+
 export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
-export type Appointment = typeof appointments.$inferSelect;
+
+export interface Appointment extends InsertAppointment {
+  id: string;
+  confirmationNumber: string;
+  hospitalId: string;
+  problemDescription: string | null;
+  status: string;
+  createdAt: Date;
+}
+
+// TIME SLOT
 
 export interface TimeSlot {
   time: string;
   available: boolean;
 }
+
+// NEW DOCTOR VALIDATION FOR HOSPITALS
+
+export const insertDoctorSchema = z.object({
+  name: z.string().min(2, "Doctor name is required"),
+  specialty: z.string().min(1, "Specialty is required"),
+  schedule: z.string().min(1, "Schedule is required"),
+  consultationFee: z.coerce.number().nonnegative(),
+  availability: z.enum(["available", "next-day", "busy"]).default("available"),
+  experience: z.coerce.number().nonnegative(),
+  qualifications: z.string().min(1, "Qualifications are required"),
+  about: z.string().optional().default(""),
+  imageUrl: z.string().optional().default(""),
+  availableSlots: z.array(
+    z.object({
+      time: z.string().min(1),
+      available: z.boolean().default(true),
+    })
+  ).optional().default([]),
+  languages: z.array(z.string()).optional().default([]),
+});
+
+export type InsertDoctor = z.infer<typeof insertDoctorSchema>;
+
+// DOCTOR DISPLAY TYPE
 
 export interface Doctor {
   id: string;
@@ -80,6 +108,8 @@ export interface Doctor {
   availableSlots: TimeSlot[];
   languages: string[];
 }
+
+// HOSPITAL DISPLAY TYPE
 
 export interface Hospital {
   id: string;

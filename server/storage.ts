@@ -1,36 +1,46 @@
-import { patients, appointments, type Patient, type InsertPatient, type Appointment, type InsertAppointment, type Doctor, type Hospital } from "@shared/schema";
+
+import {
+  type Patient,
+  type InsertPatient,
+  type Appointment,
+  type InsertAppointment,
+  type Doctor,
+  type Hospital,
+} from "@shared/schema";
+
+import { PatientModel } from "./models/Patient";
+import { AppointmentModel } from "./models/Appointment";
+import { DoctorModel } from "./models/Doctor";
 
 export interface IStorage {
   createPatient(patient: InsertPatient): Promise<Patient>;
   getPatientByPatientId(patientId: string): Promise<Patient | undefined>;
   getPatientByEmail(email: string): Promise<Patient | undefined>;
   updatePatientPassword(patientId: string, password: string): Promise<void>;
+
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   getAppointmentsByPatientId(patientId: string): Promise<Appointment[]>;
   getAllAppointments(): Promise<Appointment[]>;
   updateAppointmentStatus(confirmationNumber: string, status: string): Promise<void>;
+
   searchDoctors(specialty?: string, location?: string, name?: string): Promise<Doctor[]>;
   getDoctorById(id: string): Promise<Doctor | undefined>;
   getAllDoctors(): Promise<Doctor[]>;
+
   getHospitals(city?: string): Promise<Hospital[]>;
   getHospitalById(id: string): Promise<Hospital | undefined>;
+
   getAllPatients(): Promise<Patient[]>;
 }
 
-export class MemStorage implements IStorage {
-  private patients: Map<number, Patient>;
-  private appointments: Map<number, Appointment>;
-  private patientIdCounter: number;
-  private appointmentIdCounter: number;
+export class MongoStorage implements IStorage {
   private doctors: Doctor[];
   private hospitals: Hospital[];
 
-  constructor() {
-    this.patients = new Map();
-    this.appointments = new Map();
-    this.patientIdCounter = 1;
-    this.appointmentIdCounter = 1;
+  private doctorsSeedPromise: Promise<void> | null = null;
 
+  constructor() {
+    // HOSPITAL DATA
     this.hospitals = [
       {
         id: "city-general",
@@ -170,6 +180,7 @@ export class MemStorage implements IStorage {
       },
     ];
 
+    // EXISTING DOCTOR DATA
     this.doctors = [
       {
         id: "dr-sarah-chen",
@@ -496,6 +507,62 @@ export class MemStorage implements IStorage {
     ];
   }
 
+  // Insert the original doctors into MongoDB without overwriting
+  // doctors that have already been edited or added.
+  private async seedDoctors(): Promise<void> {
+    for (const doctor of this.doctors) {
+      await DoctorModel.updateOne(
+        { doctorId: doctor.id },
+        {
+          $setOnInsert: {
+            doctorId: doctor.id,
+            name: doctor.name,
+            specialty: doctor.specialty,
+            hospital: doctor.hospital,
+            hospitalId: doctor.hospitalId,
+            location: doctor.location,
+            city: doctor.city,
+            schedule: doctor.schedule,
+            consultationFee: doctor.consultationFee,
+            availability: doctor.availability,
+            rating: doctor.rating,
+            reviewCount: doctor.reviewCount,
+            experience: doctor.experience,
+            qualifications: doctor.qualifications,
+            about: doctor.about,
+            imageUrl: doctor.imageUrl,
+            availableSlots: doctor.availableSlots,
+            languages: doctor.languages,
+          },
+        },
+        { upsert: true }
+      );
+    }
+  }
+
+  private async ensureDoctorsSeeded(): Promise<void> {
+    if (!this.doctorsSeedPromise) {
+      this.doctorsSeedPromise = this.seedDoctors();
+    }
+
+    try {
+      await this.doctorsSeedPromise;
+    } catch (error) {
+      this.doctorsSeedPromise = null;
+      throw error;
+    }
+  }
+
+  private toDoctor(doc: any): Doctor {
+    const data = typeof doc.toObject === "function" ? doc.toObject() : doc;
+    const { _id, __v, doctorId, createdAt, updatedAt, ...rest } = data;
+
+    return {
+      ...rest,
+      id: doctorId,
+    } as Doctor;
+  }
+
   private generatePatientId(): string {
     const year = new Date().getFullYear();
     const randomNum = Math.floor(Math.random() * 900000) + 100000;
@@ -508,107 +575,182 @@ export class MemStorage implements IStorage {
     return `APT-${year}-${randomNum}`;
   }
 
+  // PATIENT METHODS
+
   async createPatient(insertPatient: InsertPatient): Promise<Patient> {
-    const id = this.patientIdCounter++;
-    const patientId = this.generatePatientId();
-    const patient: Patient = {
+    const patient = await PatientModel.create({
       ...insertPatient,
-      id,
-      patientId,
-      existingDiseases: insertPatient.existingDiseases ?? null,
-      allergies: insertPatient.allergies ?? null,
-      createdAt: new Date(),
-    };
-    this.patients.set(id, patient);
-    return patient;
+      patientId: this.generatePatientId(),
+    });
+
+    return this.toPatient(patient);
+  }
+
+  private toPatient(doc: any): Patient {
+    const data = typeof doc.toObject === "function" ? doc.toObject() : doc;
+    const { _id, __v, ...rest } = data;
+
+    return {
+      ...rest,
+      id: String(_id),
+      existingDiseases: rest.existingDiseases ?? null,
+      allergies: rest.allergies ?? null,
+    } as Patient;
+  }
+
+  private toAppointment(doc: any): Appointment {
+    const data = typeof doc.toObject === "function" ? doc.toObject() : doc;
+    const { _id, __v, ...rest } = data;
+
+    return {
+      ...rest,
+      id: String(_id),
+      problemDescription: rest.problemDescription ?? null,
+    } as Appointment;
   }
 
   async getPatientByPatientId(patientId: string): Promise<Patient | undefined> {
-    return Array.from(this.patients.values()).find((p) => p.patientId === patientId);
+    const patient = await PatientModel.findOne({ patientId }).lean();
+
+    return patient ? this.toPatient(patient) : undefined;
   }
 
   async getPatientByEmail(email: string): Promise<Patient | undefined> {
-    return Array.from(this.patients.values()).find((p) => p.email === email);
+    const patient = await PatientModel.findOne({
+      email: email.toLowerCase(),
+    }).lean();
+
+    return patient ? this.toPatient(patient) : undefined;
   }
 
   async updatePatientPassword(patientId: string, password: string): Promise<void> {
-    const patient = await this.getPatientByPatientId(patientId);
-    if (patient) {
-      this.patients.set(patient.id, { ...patient, password });
-    }
+    await PatientModel.updateOne({ patientId }, { $set: { password } });
   }
 
   async getAllPatients(): Promise<Patient[]> {
-    return Array.from(this.patients.values());
+    const patients = await PatientModel.find().sort({ createdAt: -1 }).lean();
+
+    return patients.map((patient) => this.toPatient(patient));
   }
 
+  // APPOINTMENT METHODS
+
   async createAppointment(insertAppointment: InsertAppointment): Promise<Appointment> {
-    const id = this.appointmentIdCounter++;
-    const confirmationNumber = this.generateConfirmationNumber();
-    const appointment: Appointment = {
+    await this.ensureDoctorsSeeded();
+
+    // Get hospital and doctor details from the database.
+    // Do not trust hospitalId or doctor details sent by the patient.
+    const doctor = await DoctorModel.findOne({
+      doctorId: insertAppointment.doctorId,
+    }).lean();
+
+    if (!doctor) {
+      throw new Error("Doctor not found");
+    }
+
+    const appointment = await AppointmentModel.create({
       ...insertAppointment,
-      id,
-      confirmationNumber,
-      problemDescription: insertAppointment.problemDescription ?? null,
+      doctorId: doctor.doctorId,
+      doctorName: doctor.name,
+      specialty: doctor.specialty,
+      hospital: doctor.hospital,
+      hospitalId: doctor.hospitalId,
+      consultationFee: doctor.consultationFee,
+      confirmationNumber: this.generateConfirmationNumber(),
       status: insertAppointment.status ?? "upcoming",
-      createdAt: new Date(),
-    };
-    this.appointments.set(id, appointment);
-    return appointment;
+    });
+
+    return this.toAppointment(appointment);
   }
 
   async getAppointmentsByPatientId(patientId: string): Promise<Appointment[]> {
-    return Array.from(this.appointments.values()).filter((a) => a.patientId === patientId);
+    const appointments = await AppointmentModel.find({ patientId })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return appointments.map((appointment) => this.toAppointment(appointment));
   }
 
   async getAllAppointments(): Promise<Appointment[]> {
-    return Array.from(this.appointments.values());
+    const appointments = await AppointmentModel.find()
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return appointments.map((appointment) => this.toAppointment(appointment));
   }
 
-  async updateAppointmentStatus(confirmationNumber: string, status: string): Promise<void> {
-    const entry = Array.from(this.appointments.entries()).find(
-      ([, a]) => a.confirmationNumber === confirmationNumber
+  async updateAppointmentStatus(
+    confirmationNumber: string,
+    status: string
+  ): Promise<void> {
+    await AppointmentModel.updateOne(
+      { confirmationNumber },
+      { $set: { status } }
     );
-    if (entry) {
-      this.appointments.set(entry[0], { ...entry[1], status });
-    }
   }
 
-  async searchDoctors(specialty?: string, location?: string, name?: string): Promise<Doctor[]> {
-    let result = [...this.doctors];
+  // DOCTOR METHODS
+
+  async searchDoctors(
+    specialty?: string,
+    location?: string,
+    name?: string
+  ): Promise<Doctor[]> {
+    await this.ensureDoctorsSeeded();
+
+    const filter: any = {};
+
     if (specialty && specialty !== "all") {
-      result = result.filter((d) => d.specialty === specialty);
+      filter.specialty = specialty;
     }
+
     if (location && location !== "all") {
-      result = result.filter((d) => d.location === location);
+      filter.location = location;
     }
+
     if (name) {
-      const q = name.toLowerCase();
-      result = result.filter(
-        (d) => d.name.toLowerCase().includes(q) || d.specialty.toLowerCase().includes(q)
-      );
+      filter.$or = [
+        { name: { $regex: name, $options: "i" } },
+        { specialty: { $regex: name, $options: "i" } },
+      ];
     }
-    return result;
+
+    const doctors = await DoctorModel.find(filter).lean();
+
+    return doctors.map((doctor) => this.toDoctor(doctor));
   }
 
   async getDoctorById(id: string): Promise<Doctor | undefined> {
-    return this.doctors.find((d) => d.id === id);
+    await this.ensureDoctorsSeeded();
+
+    const doctor = await DoctorModel.findOne({ doctorId: id }).lean();
+
+    return doctor ? this.toDoctor(doctor) : undefined;
   }
 
   async getAllDoctors(): Promise<Doctor[]> {
-    return [...this.doctors];
+    await this.ensureDoctorsSeeded();
+
+    const doctors = await DoctorModel.find().lean();
+
+    return doctors.map((doctor) => this.toDoctor(doctor));
   }
+
+  // HOSPITAL METHODS
 
   async getHospitals(city?: string): Promise<Hospital[]> {
     if (city && city !== "all") {
-      return this.hospitals.filter((h) => h.location === city);
+      return this.hospitals.filter(
+        (hospital) => hospital.location === city
+      );
     }
+
     return [...this.hospitals];
   }
 
   async getHospitalById(id: string): Promise<Hospital | undefined> {
-    return this.hospitals.find((h) => h.id === id);
+    return this.hospitals.find((hospital) => hospital.id === id);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new MongoStorage();

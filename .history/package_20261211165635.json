@@ -1,0 +1,8 @@
+export interface Appointment extends InsertAppointment {
+  id: string;
+  confirmationNumber: string;
+  hospitalId: string;
+  problemDescription: string | null;
+  status: string;
+  createdAt: Date;
+}

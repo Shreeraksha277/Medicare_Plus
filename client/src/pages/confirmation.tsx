@@ -22,7 +22,7 @@ export default function Confirmation({ params }: ConfirmationProps) {
       const found = all.find((a) => a.confirmationNumber === confirmationNumber);
       if (found) return found;
       return {
-        id: 1,
+        id: "1",
         confirmationNumber,
         patientId,
         doctorId: "unknown",

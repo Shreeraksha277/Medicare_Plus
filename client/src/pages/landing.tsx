@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
@@ -111,11 +112,13 @@ export default function Landing() {
                 <span className="w-2 h-2 rounded-full bg-cyan-400 pulse-dot" />
                 Your Trusted Healthcare Partner
               </div>
+
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold leading-tight mb-4">
                 Modern
                 <span className="gradient-text block">Healthcare</span>
                 At Your Fingertips
               </h1>
+
               <p className="text-lg text-gray-300 mb-6 max-w-lg leading-relaxed">
                 Connect with certified specialists, book appointments instantly, and manage your health records — all in one secure platform.
               </p>
@@ -132,6 +135,7 @@ export default function Landing() {
                     onKeyDown={(e) => e.key === "Enter" && handleSearch()}
                   />
                 </div>
+
                 <Button
                   onClick={handleSearch}
                   className="h-12 px-6 bg-gradient-to-r from-cyan-500 to-teal-500 text-white hover:from-cyan-400 hover:to-teal-400 border-0 btn-glow font-semibold"
@@ -140,6 +144,7 @@ export default function Landing() {
                 </Button>
               </div>
 
+              {/* Navigation Buttons */}
               <div className="flex flex-wrap gap-3">
                 <Link href="/register">
                   <Button
@@ -150,6 +155,7 @@ export default function Landing() {
                     <ArrowRight size={18} />
                   </Button>
                 </Link>
+
                 <Link href="/doctors">
                   <Button
                     size="lg"
@@ -158,6 +164,18 @@ export default function Landing() {
                   >
                     Browse Doctors
                     <ChevronRight size={18} />
+                  </Button>
+                </Link>
+
+                {/* NEW: Hospital Login Button */}
+                <Link href="/hospital-login">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="border-cyan-500/40 text-cyan-400 hover:bg-cyan-500/10 font-semibold gap-2"
+                  >
+                    <Stethoscope size={18} />
+                    Hospital Login
                   </Button>
                 </Link>
               </div>
@@ -177,6 +195,7 @@ export default function Landing() {
                       <div className="text-gray-300 text-sm">Healthcare Platform</div>
                     </div>
                   </div>
+
                   <div className="space-y-3">
                     {[
                       { label: "Available Doctors", value: "12+", color: "text-cyan-400" },
@@ -196,6 +215,7 @@ export default function Landing() {
                   <CheckCircle2 size={18} className="text-teal-400" />
                   <span className="text-sm font-medium text-white">Appointment Confirmed!</span>
                 </div>
+
                 <div className="absolute -bottom-6 -left-6 glass-card rounded-2xl px-4 py-3 flex items-center gap-2">
                   <Star size={18} className="text-amber-400 fill-amber-400" />
                   <span className="text-sm font-medium text-white">4.9 Top Rated</span>
@@ -221,8 +241,11 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="section-title gradient-text mb-2">Browse By Specialty</h2>
-            <p className="text-gray-300 max-w-xl mx-auto">Find the right specialist for your health needs across our comprehensive range of medical specialties.</p>
+            <p className="text-gray-300 max-w-xl mx-auto">
+              Find the right specialist for your health needs across our comprehensive range of medical specialties.
+            </p>
           </div>
+
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             {specialties.map(({ icon: Icon, label, color, count }) => (
               <Link href={`/doctors?specialty=${label.toLowerCase()}`} key={label}>
@@ -243,9 +266,14 @@ export default function Landing() {
       <section className="py-14 px-4 bg-white/2">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10">
-            <h2 className="section-title mb-2">Why Choose <span className="gradient-text">MediCare Plus</span>?</h2>
-            <p className="text-gray-300 max-w-xl mx-auto">We combine technology with compassionate care to deliver the best healthcare experience possible.</p>
+            <h2 className="section-title mb-2">
+              Why Choose <span className="gradient-text">MediCare Plus</span>?
+            </h2>
+            <p className="text-gray-300 max-w-xl mx-auto">
+              We combine technology with compassionate care to deliver the best healthcare experience possible.
+            </p>
           </div>
+
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {features.map(({ icon: Icon, title, desc, color, bg }) => (
               <div key={title} className="glass-card card-hover rounded-2xl p-6">
@@ -264,9 +292,14 @@ export default function Landing() {
       <section className="py-14 px-4">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-10">
-            <h2 className="section-title mb-2">What Our <span className="gradient-text">Patients Say</span></h2>
-            <p className="text-gray-300 max-w-xl mx-auto">Thousands of patients trust MediCare Plus for their healthcare needs.</p>
+            <h2 className="section-title mb-2">
+              What Our <span className="gradient-text">Patients Say</span>
+            </h2>
+            <p className="text-gray-300 max-w-xl mx-auto">
+              Thousands of patients trust MediCare Plus for their healthcare needs.
+            </p>
           </div>
+
           <div className="grid md:grid-cols-3 gap-6">
             {testimonials.map((t) => (
               <div key={t.name} className="glass-card card-hover rounded-2xl p-6">
@@ -298,7 +331,9 @@ export default function Landing() {
             <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 to-teal-500/5 pointer-events-none" />
             <div className="relative">
               <h2 className="text-4xl font-bold mb-3">Ready to Take Control of Your Health?</h2>
-              <p className="text-gray-300 mb-6 max-w-lg mx-auto">Join thousands of patients who trust MediCare Plus for their healthcare journey.</p>
+              <p className="text-gray-300 mb-6 max-w-lg mx-auto">
+                Join thousands of patients who trust MediCare Plus for their healthcare journey.
+              </p>
               <div className="flex flex-wrap gap-4 justify-center">
                 <Link href="/register">
                   <Button size="lg" className="bg-gradient-to-r from-cyan-500 to-teal-500 text-white border-0 btn-glow font-semibold gap-2">
@@ -306,6 +341,7 @@ export default function Landing() {
                     <ArrowRight size={18} />
                   </Button>
                 </Link>
+
                 <Link href="/hospitals">
                   <Button size="lg" variant="outline" className="border-white/15 font-semibold">
                     View Hospitals
@@ -328,7 +364,9 @@ export default function Landing() {
                 </div>
                 <span className="font-bold gradient-text">MediCare Plus</span>
               </div>
-              <p className="text-gray-300 text-sm leading-relaxed mb-4">Your trusted healthcare platform connecting patients with certified specialists across India.</p>
+              <p className="text-gray-300 text-sm leading-relaxed mb-4">
+                Your trusted healthcare platform connecting patients with certified specialists across India.
+              </p>
               <div className="flex gap-3">
                 {[Facebook, Twitter, Instagram, Youtube].map((Icon, i) => (
                   <button key={i} className="w-8 h-8 rounded-lg glass flex items-center justify-center text-gray-300 hover:text-cyan-400 transition-colors">
@@ -337,31 +375,51 @@ export default function Landing() {
                 ))}
               </div>
             </div>
+
             <div>
               <h4 className="font-semibold mb-4">Quick Links</h4>
               <ul className="space-y-2 text-sm text-gray-300">
-                {[["Home", "/"], ["Hospitals", "/hospitals"], ["Doctors", "/doctors"], ["About Us", "/about"], ["Contact", "/contact"]].map(([label, href]) => (
-                  <li key={label}><Link href={href} className="hover:text-cyan-400 transition-colors">{label}</Link></li>
+                {[
+                  ["Home", "/"],
+                  ["Hospitals", "/hospitals"],
+                  ["Doctors", "/doctors"],
+                  ["About Us", "/about"],
+                  ["Contact", "/contact"],
+                ].map(([label, href]) => (
+                  <li key={label}>
+                    <Link href={href} className="hover:text-cyan-400 transition-colors">{label}</Link>
+                  </li>
                 ))}
               </ul>
             </div>
+
             <div>
               <h4 className="font-semibold mb-4">Specialties</h4>
               <ul className="space-y-2 text-sm text-gray-300">
                 {["Cardiology", "Neurology", "Orthopedics", "Pediatrics", "Dermatology", "Psychiatry"].map((s) => (
-                  <li key={s}><Link href={`/doctors?specialty=${s.toLowerCase()}`} className="hover:text-cyan-400 transition-colors">{s}</Link></li>
+                  <li key={s}>
+                    <Link href={`/doctors?specialty=${s.toLowerCase()}`} className="hover:text-cyan-400 transition-colors">{s}</Link>
+                  </li>
                 ))}
               </ul>
             </div>
+
             <div>
               <h4 className="font-semibold mb-4">Contact</h4>
               <ul className="space-y-3 text-sm text-gray-300">
-                <li className="flex items-center gap-2"><MapPin size={14} className="text-cyan-400" />Bangalore, Karnataka</li>
-                <li className="flex items-center gap-2"><Phone size={14} className="text-cyan-400" />+91 80 1234 5678</li>
-                <li className="flex items-center gap-2"><Mail size={14} className="text-cyan-400" />support@medicareplus.in</li>
+                <li className="flex items-center gap-2">
+                  <MapPin size={14} className="text-cyan-400" />Bangalore, Karnataka
+                </li>
+                <li className="flex items-center gap-2">
+                  <Phone size={14} className="text-cyan-400" />+91 80 1234 5678
+                </li>
+                <li className="flex items-center gap-2">
+                  <Mail size={14} className="text-cyan-400" />support@medicareplus.in
+                </li>
               </ul>
             </div>
           </div>
+
           <div className="border-t border-white/8 pt-6 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-gray-300">
             <p>© 2026 MediCare Plus. All rights reserved.</p>
             <div className="flex gap-6">
